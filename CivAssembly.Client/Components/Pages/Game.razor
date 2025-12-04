@@ -1,0 +1,24 @@
+@page "/"
+@using CivAssembly.Engine
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inject CanvasEngine Engine
+
+<canvas id="gameCanvas"></canvas>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        await Engine.InitializeAsync("gameCanvas");
+
+        Frame frame = new()
+        {
+            ClearColor = "#000",
+        };
+
+        frame.Rectangles.Add(new() { X = 100, Y = 100, Width = 100, Height = 100, Fill = "#f00" });
+
+        await Engine.RenderAsync(frame);
+    }
+}
