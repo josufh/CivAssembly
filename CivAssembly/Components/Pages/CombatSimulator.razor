@@ -1,0 +1,287 @@
+@page "/combat-simulator"
+@using System.ComponentModel
+@using System.Reflection
+@using CivAssembly.Enums
+@using CivAssembly.Models.Combat
+@using CivAssembly.Services.Combat
+@inject ICombatSimulator Simulator
+@rendermode InteractiveServer
+
+<div class="combat-root">
+    <div class="combat-title">Civilization Combat Predictor</div>
+
+    <div class="combat-grid">
+        <!-- Attacker -->
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Attacker</h2>
+                <span>Attacking unit</span>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="AttackerId">Unit</label>
+                <select id="AttackerId"
+                        @bind="AttackerId"
+                        @bind:after="Recalculate">
+                    @foreach (var unit in UnitIds)
+                    {
+                        <option value="@unit">@GetDescription(unit)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label">Movement remaining</label>
+                <div class="pill-row">
+                    @foreach (var mv in MovementValues)
+                    {
+                        <label class="pill-option">
+                            <input type="radio"
+                                   name="movementRemaining"
+                                   value="@mv"
+                                   checked="@(MovementRemaining == mv)"
+                                   @onchange="() => OnMovementChanged(mv)" />
+                            <span>@GetDescription(mv)</span>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label">Difficulty</label>
+                <select @bind="Difficulty"
+                        @bind:after="Recalculate">
+                    @foreach (var d in DifficultyValues)
+                    {
+                        <option value="@d">@GetDescription(d)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label">Flags</label>
+                <div class="checkbox-row">
+                    <label class="checkbox-option">
+                        <input type="checkbox"
+                               @bind="IsBarbarian"
+                               @bind:after="Recalculate" />
+                        <span>Barbarian</span>
+                    </label>
+                    <label class="checkbox-option">
+                        <input type="checkbox"
+                               @bind="IsVeteranA"
+                               @bind:after="Recalculate" />
+                        <span>Veteran</span>
+                    </label>
+                    <label class="checkbox-option">
+                        <input type="checkbox"
+                               @bind="IsPlayer"
+                               @bind:after="Recalculate" />
+                        <span>Player unit</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- Defender -->
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Defender</h2>
+                <span>Defending unit</span>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label" for="DefenderId">Unit</label>
+                <select id="DefenderId"
+                        @bind="DefenderId"
+                        @bind:after="Recalculate">
+                    @foreach (var unit in UnitIds)
+                    {
+                        <option value="@unit">@GetDescription(unit)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label">Terrain</label>
+                <select @bind="TerrainModifier"
+                        @bind:after="Recalculate">
+                    @foreach (var t in TerrainValues)
+                    {
+                        <option value="@t">@GetDescription(t)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label">Fortification</label>
+                <select @bind="FortificationModifier"
+                        @bind:after="Recalculate">
+                    @foreach (var f in FortificationValues)
+                    {
+                        <option value="@f">@GetDescription(f)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label class="field-label">Defender flags</label>
+                <div class="checkbox-row">
+                    <label class="checkbox-option">
+                        <input type="checkbox"
+                               @bind="IsAi"
+                               @bind:after="Recalculate" />
+                        <span>AI unit</span>
+                    </label>
+                    <label class="checkbox-option">
+                        <input type="checkbox"
+                               @bind="IsVeteranD"
+                               @bind:after="Recalculate" />
+                        <span>Veteran</span>
+                    </label>
+                    <label class="checkbox-option">
+                        <input type="checkbox"
+                               @bind="InCity"
+                               @bind:after="OnInCityChanged" />
+                        <span>In city</span>
+                    </label>
+                </div>
+
+                @if (InCity)
+                {
+                    <div class="city-options">
+                        <div class="checkbox-row">
+                            <label class="checkbox-option">
+                                <input type="checkbox"
+                                       @bind="WithWalls"
+                                       @bind:after="Recalculate" />
+                                <span>City walls</span>
+                            </label>
+                            <label class="checkbox-option">
+                                <input type="checkbox"
+                                       @bind="HasPalace"
+                                       @bind:after="Recalculate" />
+                                <span>Palace</span>
+                            </label>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <section class="results-panel">
+        <div class="panel-header">
+            <h2>Prediction</h2>
+            <span>Outcome estimate</span>
+        </div>
+
+        <div class="results-grid">
+            <div class="results-item">
+                <div class="results-label">Attack / Defense</div>
+                <div class="results-value">
+                    @Prediction.Attack / @Prediction.Defense
+                </div>
+            </div>
+            <div class="results-item">
+                <div class="results-label">Effective values</div>
+                <div class="results-value">
+                    @Prediction.CalculatedAttack / @Prediction.CalculatedDefense
+                </div>
+            </div>
+            <div class="results-item">
+                <div class="results-label">Win chance</div>
+                <div class="results-value highlight">
+                    @Prediction.WinChance.ToString("P1")
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+@code {
+    // Enum lists for looping
+    private static readonly IReadOnlyList<UnitId> UnitIds = Enum.GetValues<UnitId>();
+    private static readonly IReadOnlyList<MovementRemaining> MovementValues = Enum.GetValues<MovementRemaining>();
+    private static readonly IReadOnlyList<DifficultyModifier> DifficultyValues = Enum.GetValues<DifficultyModifier>();
+    private static readonly IReadOnlyList<TerrainModifier> TerrainValues = Enum.GetValues<TerrainModifier>();
+    private static readonly IReadOnlyList<FortificationModifier> FortificationValues = Enum.GetValues<FortificationModifier>();
+
+    // State
+    private UnitId AttackerId = UnitId.Legion;
+    private UnitId DefenderId = UnitId.Phalanx;
+
+    private bool IsBarbarian;
+    private bool IsVeteranA;
+    private bool IsPlayer = true;
+
+    private MovementRemaining MovementRemaining = MovementRemaining.Whole;
+    private DifficultyModifier Difficulty = DifficultyModifier.Prince;
+
+    private TerrainModifier TerrainModifier = TerrainModifier.Other;
+    private FortificationModifier FortificationModifier = FortificationModifier.Other;
+
+    private bool IsAi = true;
+    private bool InCity;
+    private bool WithWalls;
+    private bool HasPalace;
+    private bool IsVeteranD;
+
+    private CombatPrediction Prediction = new();
+
+    protected override void OnInitialized()
+    {
+        Recalculate();
+    }
+
+    private void OnMovementChanged(MovementRemaining mv)
+    {
+        MovementRemaining = mv;
+        Recalculate();
+    }
+
+    private void OnInCityChanged()
+    {
+        if (!InCity)
+        {
+            WithWalls = false;
+            HasPalace = false;
+        }
+
+        Recalculate();
+    }
+
+    private void Recalculate()
+    {
+        // Call your real combat calculator here instead of this stub.
+        Prediction = Simulator.GetPrediction(
+            AttackerId,
+            IsBarbarian,
+            IsVeteranA,
+            MovementRemaining,
+            Difficulty,
+            IsPlayer,
+            DefenderId,
+            TerrainModifier,
+            FortificationModifier,
+            IsAi,
+            InCity,
+            WithWalls,
+            HasPalace,
+            IsVeteranD
+        );
+    }
+
+    // Helper to read DescriptionAttribute from enums
+    private static string GetDescription(Enum value)
+    {
+        var type = value.GetType();
+        var name = Enum.GetName(type, value);
+        if (name is null)
+            return value.ToString();
+
+        var field = type.GetField(name);
+        var attr = field?.GetCustomAttribute<DescriptionAttribute>();
+        return attr?.Description ?? name;
+    }
+}

@@ -1,11 +1,6 @@
 html, body {
-    height: 100%;
     margin: 0;
-}
-
-body {
-    background: black;
-    overflow: hidden;
+    background: #0b1020;
 }
 
 #gameCanvas {

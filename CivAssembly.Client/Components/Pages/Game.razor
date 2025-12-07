@@ -1,4 +1,4 @@
-@page "/"
+@page "/play"
 @using CivAssembly.Engine
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
 @inject CanvasEngine Engine
@@ -17,7 +17,7 @@
             ClearColor = "#000",
         };
 
-        frame.Rectangles.Add(new() { X = 100, Y = 100, Width = 100, Height = 100, Fill = "#f00" });
+        frame.Rectangles.Add(new() { X = 100, Y = 100, Width = 100, Height = 100, Fill = "cornflowerblue" });
 
         await Engine.RenderAsync(frame);
     }
